@@ -51,6 +51,56 @@ const cleanTitle = (text) => smartTitle(plain(text).replace(/^[^\p{L}\p{N}]+/u, 
    they always start their own slide instead of sharing one with the previous task. */
 const BOUNDARY_TITLE = /^(?:practical\s+)?(?:exercise|part)\s+(?:\d|[A-D]\b)/i;
 
+
+/* Turn existing chapter material into a small teaching cue without inventing
+   new subject matter: code gets a run/change path, while exercises get an action.
+   The cue is deliberately generated from the source token stream so all 15 decks
+   stay consistent when a chapter is edited. */
+function nestedTokens(token) {
+  return [token, ...(token.tokens || []).flatMap(nestedTokens)];
+}
+
+function firstCodeToken(tokens) {
+  return tokens.flatMap(nestedTokens).find((token) => token.type === "code" && token.text.trim());
+}
+
+function demoCue(slide) {
+  const sourceCode = firstCodeToken(slide.tokens);
+  const title = plain(slide.title || "");
+  const practice = /exercise|practice|challenge|try|worksheet|assignment|task/i.test(`${title} ${slide.part} ${slide.sub || ""}`);
+  if (practice) return {
+    kind: "try",
+    label: "Try it",
+    text: "Change one input, run the example, and explain the result in your own words.",
+  };
+  if (!sourceCode) return {
+    kind: "explain",
+    label: "Key idea",
+    text: "Read the headline first, then use the examples and callouts to connect the idea to a real page.",
+  };
+  const language = String(sourceCode.lang || "").toLowerCase();
+  const action = language === "sql"
+    ? "Run it in phpMyAdmin or the MySQL console"
+    : language === "php"
+      ? "Save it as a .php file and open it through XAMPP"
+      : /html|javascript|js|css/.test(language)
+        ? "Open it in the browser and inspect the result"
+        : "Read it, run it, then change one value";
+  return {
+    kind: "demo",
+    label: "Live demo",
+    text: `${action}; then change one line and observe what moves.`,
+  };
+}
+
+function cueHtml(cue) {
+  return `<aside class="slide-cue is-${cue.kind}"><span class="cue-label">${esc(cue.label)}</span><span class="cue-text">${esc(cue.text)}</span></aside>`;
+}
+
+function demoStepsHtml() {
+  return `<ol class="demo-steps" aria-label="Demo flow"><li><span>01</span><strong>Read</strong><small>Find the input and the output.</small></li><li><span>02</span><strong>Run</strong><small>Check the result before changing it.</small></li><li><span>03</span><strong>Change</strong><small>Modify one value and predict the result.</small></li></ol>`;
+}
+
 /* Split the token stream into slide-sized chunks that respect headings. */
 export function planSlides(tokens) {
   const slides = [];
@@ -232,8 +282,12 @@ export function buildDeck({ session, tokens, localTarget }) {
       });
       continue;
     }
-    const html = renderStream(slide.tokens, renderer);
-    if (!plain(html) && !/<(?:figure|table|img)/.test(html)) continue;
+    const cue = demoCue(slide);
+    const cueHtmlText = cueHtml(cue);
+    const flowHtml = cue.kind === "demo" ? demoStepsHtml() : "";
+    const rendered = renderStream(slide.tokens, renderer);
+    const html = `${cueHtmlText}${flowHtml}${rendered}`;
+    if (!plain(rendered) && !/<(?:figure|table|img)/.test(rendered)) continue;
     slides.push({ ...slide, html });
   }
   return slides.map((slide, index) => ({ ...slide, index, id: `slide-${index + 1}`, anchor: slugify(slide.title || `slide ${index + 1}`) }));
