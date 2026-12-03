@@ -204,6 +204,10 @@ effectively. Keep this document accessible throughout the semester.
 
 ## 📊 GRADING WORKFLOW
 
+### Homework submission workflow
+
+Graded homework is submitted through the GitHub + Google Sheet workflow announced in the class Telegram group — not as a ZIP or video link through LMS. Students push the required source/project files to the correctly named GitHub repository, upload a short narrated demo to their own YouTube channel or Google Drive, and put the viewable video URL in the repository's `README.md`. They then enter both the repository link and video link in the correct row of the class Google Sheet. The exact GitHub naming, Sheet URL, deadline, and repository-access settings come from Telegram; students must not guess them.
+
 ### Homework Grading (10% of final grade)
 
 | Criteria | Weight | What to look for |

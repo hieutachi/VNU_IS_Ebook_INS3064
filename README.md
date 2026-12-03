@@ -58,6 +58,60 @@ npm run verify
 
 Open `site/index.html`, or serve `site/` with any static web server.
 
+### Learning workspace
+
+The homepage is a dependency-free, hash-routed SPA. Chapters, lecture decks,
+keeping their existing standalone URLs and interactive controls intact.
+
+- Search the library by title, topic, or session number; press `/` to search.
+- Resume the last opened material and mark sessions complete (or undo).
+- Progress is stored only on the current browser/device, not an LMS grade.
+- Focus mode hides the workspace navigation; `Escape` exits it.
+- Light/dark theme is shared with the embedded document.
+- With JavaScript disabled, the library and other sections stay accessible.
+
+### Session study guidance
+
+Every session hub now includes course outcomes, prerequisites, its weekly
+milestone, specific before/during/after prompts, and two personal self-checks.
+Three hours is the scheduled class time; preparation and extra practice
+estimates are suggestions, not additional deadlines. The weekly course
+milestone is **not** the graded homework task: the linked homework sheet and
+its rubric remain authoritative. Session 08 has no graded homework.
+
+The course map summarises four stages and shows local completion counts.
+Library search combines stage and learning-status filters; “In progress”
+means the last opened session, not time spent reading. With JavaScript off,
+inactive filter controls stay hidden and the content remains available.
+
+Self-check ticks use the separate `ins3064.self-checks.v1` browser-storage key.
+They do not change `ins3064.learning.v1`, mark completion, submit anything to
+LMS, or sync between devices. When storage is blocked, ticks work only while
+the document remains open. Study prompts are maintained in
+`_tools/session-guidance.mjs`; the implementation plan, verified checkpoints,
+and continuation instructions are in `_tools/student-site-progress.md`.
+
+For the full SPA experience, serve the generated directory over HTTP rather
+than `file://`, which some browsers restrict:
+
+```bash
+python -m http.server 8000 --directory site
+```
+
+Then visit <http://localhost:8000/>. The **Open page** reader action always
+provides the original document as a fallback.
+
+Optional browser regression checks use an existing Playwright installation
+and Chrome, without adding dependencies to the published portal:
+
+```bash
+node _tools/qa-spa.mjs
+```
+
+If Playwright is installed elsewhere, set `PLAYWRIGHT_MODULE` to its absolute
+`index.mjs` path. Standard build, content, link, and responsive-style checks
+remain available through `npm run verify` without Playwright.
+
 ## Publishing model
 
 This repository remains the authoring source. The generated `site/` directory is deployed to the separate public repository `hieutachi/INS3064-Student-Site`. Do not configure GitHub Pages directly from this source repository because it also stores lecturer and work-in-progress material.

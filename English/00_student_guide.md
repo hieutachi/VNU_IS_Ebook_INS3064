@@ -255,63 +255,27 @@ manage their clubs. Think of it as a mini Facebook for campus clubs.
 
 ## 🏠 HOW HOMEWORK WORKS
 
-Every week (except the midterm week) has **one graded homework**. It is assigned at
-the end of the session and is due **Sunday 23:59**. All sheets are listed on the
-portal's **Homework page** (`homework/index.html`); the sheet for week `NN` is
-`homework/session-NN/homework.md` — your lecturer also publishes it on LMS each
-week. Every sheet contains the same five sections, in the same order:
-
-| Section on the sheet | What it tells you |
-|---|---|
-| **How to Submit** | The exact two deliverables and where they go |
-| **Overview** | What you are building and why it matters |
-| **Requirements** | Functional + technical requirements — the grading contract |
-| **Deliverables & Rubric** | Which files to hand in, and how the 10 points are split |
-| **Tips & Resources** | Hints, starter patterns, and official documentation links |
+Every week except the midterm week has one graded homework due Sunday 23:59. The exact deadline, GitHub naming rule, Google Sheet URL, and access settings come from the instructor's Telegram announcement; do not invent them. Session 08 is midterm preparation and has no graded homework.
 
 ### Your weekly homework flow
 
-```
-1. READ THE SHEET first — do not start coding before you know the rubric.
-2. BUILD the task in your XAMPP htdocs folder until it runs without errors.
-3. TEST against every requirement in the sheet (they are exactly what is graded).
-4. RECORD the short video (Part 2 below) — 1–2 minutes, screen + voice.
-5. ZIP the code (Part 1) and upload both to LMS before Sunday 23:59.
-6. CHECK the grade and feedback when the lecturer returns it — fix what was wrong.
-```
+1. Read the homework sheet and rubric before coding.
+2. Build and test the task in your local XAMPP environment.
+3. Push the required source/project files to the correctly named GitHub repository.
+4. Record a short narrated demo (1–2 minutes) covering the sheet's Video Checklist.
+5. Put the viewable video URL in the repository README.md.
+6. Enter both the GitHub repository link and video link in the correct class Google Sheet row.
+7. Verify the repository, README URL, video access, and Sheet row before the announced deadline.
 
-### Part 1 — The code (ZIP on LMS)
+### Submission workflow: GitHub + video URL + Google Sheet
 
-Compress your homework files into `homeworkNN.zip` and upload the file to LMS.
-The lecturer downloads, runs, and grades this against the rubric on the sheet.
+1. Keep all required source files and supporting deliverables listed on the homework sheet; do not submit screenshots instead of source files.
+2. Follow the exact GitHub account and repository naming rule announced in Telegram and apply the announced access settings.
+3. Upload the narrated demo to your own YouTube channel or Google Drive and make the URL viewable to the instructor. Test it as a viewer or while signed out.
+4. Add a clearly labelled video URL, such as `Homework NN demo`, to the homework repository's README.md. Do not commit the video file itself.
+5. Enter the GitHub repository link and video link in the correct row and columns of the class Google Sheet shared in Telegram.
 
-### Part 2 — The video presentation (OBS recording → YouTube Unlisted link)
-
-Alongside the ZIP, every homework requires a **short video (1–2 minutes)** that you
-record with **OBS Studio** — just your screen and your voice, no camera needed.
-This is how the lecturer knows the work is really yours and that you understand it:
-
-1. **Record** — open OBS, add a "Display Capture" (or Window Capture) source, start
-   recording, then walk through your homework **live**: show it running in the
-   browser and **present out loud** what you did and how the code works. The
-   **Video Checklist — What to Show** section at the bottom of each homework sheet
-   tells you exactly what to demonstrate that week. 1–2 minutes is enough.
-2. **Upload to YouTube as Unlisted** — upload the recording in YouTube Studio and
-   set visibility to **Unlisted** (not Public, not Private). Unlisted means only
-   people with the link can watch — it does not appear in search or on your
-   channel page. Do **not** upload the video file to LMS.
-3. **Add it to your homework playlist** — create one playlist for the whole
-   semester named `INS3064 — Homework — <Your Full Name>` (visibility Unlisted)
-   and add this week's video to it. You create and own it — there is no shared
-   class playlist.
-4. **Submit the link** — paste the **video URL** (or the playlist URL) into the
-   **"Video Link" field** on LMS, next to your ZIP upload. The system stores the
-   URL; the lecturer opens and checks each video afterwards.
-
-> ⚠️ **A link the lecturer cannot open = no video mark.** Always test your YouTube
-> link in an incognito/private browser window before submitting. If the video is
-> set to **Private**, the lecturer cannot watch it — it must be **Unlisted**.
-
+> A repository, README, video, or Sheet link that the instructor cannot open cannot be graded. Do not guess the GitHub name, Sheet URL, deadline, or access settings.
 ### Grading and the late rule
 
 - Each homework is graded **out of 10** using the rubric printed on its sheet, and

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { decorateHeading, esc, foldCallouts, makeRenderer, renderStream } from "./render.mjs";
 import { buildDeck } from "./deck.mjs";
+import { SESSION_GUIDANCE } from "./session-guidance.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -16,10 +17,10 @@ const COURSE = "INS3064 · Multimedia Design and Web Development";
 const SCHOOL = "International School, Vietnam National University, Hanoi";
 
 const PARTS = [
-  { id: 1, name: "PHP foundation", range: "Sessions 1–3", blurb: "Syntax, output, variables, control flow, and your first dynamic pages." },
-  { id: 2, name: "MySQL and databases", range: "Sessions 4–7", blurb: "Design tables, write SQL, and query data with confidence." },
-  { id: 3, name: "Integration and advanced", range: "Sessions 8–12", blurb: "Connect PHP to MySQL, handle errors, and structure a real application." },
-  { id: 4, name: "Security and jQuery", range: "Sessions 13–15", blurb: "Sessions, authentication, defensive coding, and interactive front ends." },
+  { id: 1, name: "PHP foundation", range: "Sessions 1–3", blurb: "Syntax, output, variables, control flow, and your first dynamic pages.", milestone: "Build a form that validates input and displays safe output." },
+  { id: 2, name: "MySQL and databases", range: "Sessions 4–7", blurb: "Design tables, write SQL, and query data with confidence.", milestone: "Design a related schema and explain a multi-table report." },
+  { id: 3, name: "Integration and advanced", range: "Sessions 8–12", blurb: "Connect PHP to MySQL, handle errors, and structure a real application.", milestone: "Build a database-backed CRUD flow with reusable PHP code." },
+  { id: 4, name: "Security and jQuery", range: "Sessions 13–15", blurb: "Sessions, authentication, defensive coding, and interactive front ends.", milestone: "Protect user state and add live search without a full reload." },
 ];
 
 const RAW_SESSIONS = [
@@ -39,10 +40,35 @@ const RAW_SESSIONS = [
   [14, "security-methods", "Security Methods", "part_4_security_jquery/session_14_security_methods.md", "SQL injection, XSS, CSRF", 4, ["SQL injection", "XSS", "CSRF"]],
   [15, "jquery-and-ajax", "jQuery and AJAX", "part_4_security_jquery/session_15_jquery_intro.md", "DOM, events, AJAX", 4, ["jQuery", "Events", "AJAX"]],
 ];
+
+/* Student-facing course signals. Keep these separate from the source-file
+   allowlist: the Markdown remains the canonical lesson, while this compact
+   layer gives cards and hubs a predictable answer to "what will I do this
+   week?". Values mirror schedule.md's weekly deliverables and CLOs. */
+const SESSION_DETAILS = {
+  1: { prerequisites: "Basic HTML and CSS", objectives: ["Explain how PHP runs on a server", "Write and embed basic PHP output", "Run a first page through XAMPP"], deliverable: "info.php plus a page that prints server-side data", outcomes: ["CLO1"] },
+  2: { prerequisites: "Session 01", objectives: ["Use variables, operators, and types", "Control program flow with conditions and loops", "Write reusable functions with arrays"], deliverable: "A function that loops over an array", outcomes: ["CLO1"] },
+  3: { prerequisites: "Sessions 01–02", objectives: ["Receive and validate form input", "Choose GET or POST deliberately", "Return safe output and reusable page fragments"], deliverable: "A form that validates input and echoes it safely", outcomes: ["CLO1", "CLO2"] },
+  4: { prerequisites: "XAMPP installed", objectives: ["Explain tables, rows, columns, and keys", "Use phpMyAdmin to inspect MySQL", "Create a database and tables with suitable types"], deliverable: "A club_hub database with its first three tables", outcomes: ["CLO3"] },
+  5: { prerequisites: "Session 04", objectives: ["Read and change rows with CRUD queries", "Filter and sort query results", "Save repeatable SQL practice"], deliverable: "Seed data and eight working queries saved to .sql", outcomes: ["CLO4"] },
+  6: { prerequisites: "Sessions 04–05", objectives: ["Translate requirements into an ERD", "Use primary and foreign keys", "Normalise a schema to third normal form"], deliverable: "An ERD and sql/schema.sql that recreates the database", outcomes: ["CLO3"] },
+  7: { prerequisites: "Sessions 05–06", objectives: ["Combine tables with JOIN", "Summarise data with GROUP BY and aggregates", "Use subqueries and views where appropriate"], deliverable: "A join-based report query and an aggregate query", outcomes: ["CLO4"] },
+  8: { prerequisites: "Sessions 01–07", objectives: ["Retrieve the core PHP and SQL patterns", "Practise under a time limit", "Identify gaps before integration work"], deliverable: "Midterm practical exam (90 minutes)", outcomes: ["CLO1–CLO4"] },
+  9: { prerequisites: "Sessions 01–08", objectives: ["Distinguish common PHP error levels", "Handle failures with try/catch", "Record useful debugging evidence"], deliverable: "A try/catch page and a written error log", outcomes: ["CLO6"] },
+  10: { prerequisites: "Sessions 04–07", objectives: ["Connect PHP to MySQL with PDO", "Read and write real rows", "Use prepared statements for user input"], deliverable: "events.php listing live rows from MySQL", outcomes: ["CLO2", "CLO5"] },
+  11: { prerequisites: "Sessions 09–10", objectives: ["Extract reusable functions", "Share layouts with require/includes", "Separate responsibilities with classes and MVC ideas"], deliverable: "Shared includes/header.php and includes/footer.php", outcomes: ["CLO5"] },
+  12: { prerequisites: "Sessions 09–11", objectives: ["Plan a small PHP application", "Implement create, edit, and delete flows", "Use POST-redirect-GET and safe uploads"], deliverable: "Working create, edit, and delete pages for events", outcomes: ["CLO2", "CLO5"] },
+  13: { prerequisites: "Session 12", objectives: ["Persist state with cookies and sessions", "Build login and logout flows", "Guard pages by authentication state"], deliverable: "Register, login, logout, and a protected page", outcomes: ["CLO7"] },
+  14: { prerequisites: "Sessions 10–13", objectives: ["Recognise injection and XSS risks", "Protect forms with CSRF tokens", "Hash passwords and validate uploads"], deliverable: "A secured form flow with hashed passwords and CSRF protection", outcomes: ["CLO6"] },
+  15: { prerequisites: "Sessions 10–14", objectives: ["Select and update DOM elements with jQuery", "Respond to events without full reloads", "Fetch JSON through AJAX and handle the response"], deliverable: "Live search on events.php with no page reload", outcomes: ["CLO8"] },
+};
 const SESSIONS = RAW_SESSIONS.map(([n, slug, title, file, summary, part, tags]) => ({
   n, slug, title, summary, part, tags, source: `English/${file}`,
+  duration: "3 hours",
+  ...SESSION_DETAILS[n],
 }));
 const GUIDES = [
+  ["student-handbook", "Student Handbook (A–Z)", "STUDENT_GUIDE.md", "Everything in one place: repo INS3064-StudentID, weekly folders, all exercises and homework, OBS videos, YouTube playlist, submission and midterm grading.", "Handbook"],
   ["start-here", "Start Here", "English/00_start_here.md", "How to use this portal, and what to do before Session 1.", "Start here"],
   ["course-overview", "Course Overview", "English/00_course_overview.md", "Outcomes, structure, and the learning path.", "Overview"],
   ["installation", "Installation Guide", "English/00_installation_guide.md", "Set up XAMPP, PHP, MySQL, and VS Code.", "Setup"],
@@ -325,17 +351,20 @@ function sessionCard(session, prefix) {
   const part = partOf(session);
   return `<li class="session-card" data-session-card data-part="${part.id}">
 <div class="card-top"><span class="session-number">Session ${pad(session.n)}</span><span class="card-part">Part ${part.id}</span></div>
+<span class="session-state" data-session-state="${session.n}">Not started</span>
 <a class="card-link" href="${prefix}sessions/session-${pad(session.n)}.html"><h3>${esc(session.title)}</h3></a>
 <p>${esc(session.summary)}</p>
+<div class="session-card-meta"><span>${esc(session.duration)}</span><span>${esc(session.outcomes.join(" · "))}</span></div>
+<p class="session-deliverable"><strong>By the end:</strong> ${esc(session.deliverable)}</p>
 <div class="card-tags">${session.tags.map(chip).join("")}</div>
-<div class="card-links"><a href="${prefix}ebook/${pad(session.n)}-${session.slug}.html">Read chapter</a><a href="${prefix}slides/${pad(session.n)}-${session.slug}.html">Slides</a></div>
+<div class="card-links"><a href="${prefix}sessions/session-${pad(session.n)}.html">Study plan →</a><a href="${prefix}ebook/${pad(session.n)}-${session.slug}.html">Chapter</a><a href="${prefix}slides/${pad(session.n)}-${session.slug}.html">Slides</a></div>
 </li>`;
 }
 
 function partSections(prefix) {
   return PARTS.map((part) => {
     const cards = SESSIONS.filter((session) => session.part === part.id).map((session) => sessionCard(session, prefix)).join("\n");
-    return `<section class="part-block" data-part-block="${part.id}">
+    return `<section class="part-block" id="part-${part.id}" data-part-block="${part.id}">
 <div class="part-head"><div><p class="eyebrow">Part ${part.id} · ${esc(part.range)}</p><h2>${esc(part.name)}</h2></div><p>${esc(part.blurb)}</p></div>
 <ul class="session-grid">${cards}</ul></section>`;
   }).join("\n");
@@ -346,12 +375,21 @@ function sessionsIndex() {
 <label for="session-filter">Filter sessions</label>
 <input id="session-filter" type="search" placeholder="Search a topic: forms, JOIN, sessions, AJAX…" data-filter="[data-session-card]" autocomplete="off">
 <span class="filter-status" data-filter-status></span>
-</div>${partSections("../")}`;
+</div>${courseRoadmap()}${partSections("../")}`;
   return page({
     title: "Sessions", heading: "Your 15-session learning path",
     lead: "Read the chapter, review the deck, then build the practice files on your own machine.",
     depth: 1, section: "Sessions", eyebrow: "Course map", body,
   });
+}
+
+function courseRoadmap() {
+  return `<section class="course-roadmap" aria-labelledby="roadmap-title"><p class="eyebrow">Four stages. One connected skill set.</p><h2 id="roadmap-title">See what you are building toward.</h2><ol>${PARTS.map((part) => `<li><a href="#part-${part.id}" data-roadmap-part="${part.id}"><span class="eyebrow">Stage ${part.id} · ${esc(part.range)}</span><h3>${esc(part.name)}</h3><p>${esc(part.milestone)}</p><span class="roadmap-progress" data-part-progress="${part.id}">Open stage →</span></a></li>`).join("")}</ol></section>`;
+}
+
+function sessionSelfCheck(session) {
+  const nn = pad(session.n);
+  return `<section class="session-self-check" aria-labelledby="self-check-title"><p class="eyebrow">Pause before moving on</p><h2 id="self-check-title">Can you show it, not just recognise it?</h2><p>Use these as a personal check, not a grade. Ticks are saved only in this browser when storage is available; they do not mark a session complete.</p><div class="self-check-list">${SESSION_GUIDANCE[session.n].checks.map((text, index) => `<label><input type="checkbox" data-study-check="${nn}-${index + 1}"><span>${esc(text)}</span></label>`).join("")}</div><p class="check-storage-status" data-check-storage-status role="status">With JavaScript off, ticks last only while this page stays open.</p><div class="hero-actions"><a class="button-link" href="../ebook/${nn}-${session.slug}.html">Revisit the examples</a>${session.n === 8 ? '<a class="button-link" href="../guides/student-guide.html">Review exam preparation</a>' : `<a class="button-link primary" href="../homework/session-${nn}/homework.html">Ready? Open the graded brief →</a>`}</div></section>`;
 }
 
 /* One-line homework summary per session, shown in step 04 of every session hub.
@@ -428,10 +466,10 @@ function homeworkCards(session, brief) {
     + `<li>Test against <strong>every</strong> functional and technical requirement, then use the sheet's Tips &amp; Resources when stuck.</li>`
     + `<li>Rehearse the <strong>Video Checklist — What to Show</strong> at the bottom of the sheet; it is exactly what you will record.</li></ol>`
     + `<a class="button-link" href="${href}">Open requirements &amp; tips</a></li>`;
-  const howToSubmit = `<li class="flow-card homework-card"><span class="step"><span class="step-number">06</span>Homework · How to submit</span><h2>Submit on LMS</h2>`
-    + `<ol class="hw-steps"><li><strong>Part 1 — Code ZIP.</strong> Zip the finished file/folder (<code>${esc(`homework${pad(session.n)}.zip`)}</code>) and upload it to the LMS assignment.</li>`
-    + `<li><strong>Part 2 — Video link.</strong> Record 1–2 minutes with OBS (screen + voice), upload to YouTube as <strong>Unlisted</strong>, add it to your playlist «INS3064 — Homework — Your Name», and paste the URL into the LMS "Video Link" field — never the video file.</li>`
-    + `<li><strong>Deadline:</strong> Sunday 23:59. Late work is marked until Monday 23:59 at −20%; after that it scores 0. Test your link in an incognito window first.</li></ol>`
+  const howToSubmit = `<li class="flow-card homework-card"><span class="step"><span class="step-number">06</span>Homework · How to submit</span><h2>Submit through GitHub + Sheet</h2>`
+    + `<ol class="hw-steps"><li><strong>Push the source.</strong> Commit the required files to the correctly named GitHub repository announced by the instructor.</li>`
+    + `<li><strong>Link the demo.</strong> Record a 1–2 minute narrated video, put its viewable URL in the repository README.md, and enter the repository and video links in the class Google Sheet.</li>`
+    + `<li><strong>Deadline:</strong> Sunday 23:59; the exact deadline, repository naming, Sheet URL, and access settings come from Telegram. Test both links before submitting.</li></ol>`
     + `<a class="button-link" href="${href}">Open submission steps</a></li>`;
   return assignment + howTo + howToSubmit;
 }
@@ -439,22 +477,27 @@ function homeworkCards(session, brief) {
 function sessionPage(session, brief) {
   const nn = pad(session.n);
   const part = partOf(session);
+  const guidance = SESSION_GUIDANCE[session.n];
   const previous = SESSIONS.find((item) => item.n === session.n - 1);
   const next = SESSIONS.find((item) => item.n === session.n + 1);
   const adjacent = (item, label, direction) => (item
     ? `<a class="pager-link is-${direction}" href="session-${pad(item.n)}.html"><span class="pager-label">${label}</span><span class="pager-title">${esc(item.title)}</span></a>`
     : '<span class="pager-link is-empty"></span>');
   const steps = [
-    ["01", "Before class", "Read the chapter", "Work through the explanation and type every example yourself.", `../ebook/${nn}-${session.slug}.html`, "Open chapter", true],
-    ["02", "In class", "Follow the deck", "One idea per slide, with the code you need beside it.", `../slides/${nn}-${session.slug}.html`, "Open slides", false],
-    ["03", "After class", "Practise locally", "Rebuild the exercises in your XAMPP htdocs folder until they run.", "../guides/installation.html", "Setup guide", false],
+    ["01", "Before class · suggested 15–25 min", "Prepare one small step", guidance.before, `../ebook/${nn}-${session.slug}.html`, "Read the chapter", true],
+    ["02", "In class · 3 hours scheduled", "Follow, predict, then try", guidance.during, `../slides/${nn}-${session.slug}.html`, "Open the lecture deck", false],
+    ["03", "After class · suggested 30–60 min", "Make the pattern yours", guidance.after, `../ebook/${nn}-${session.slug}.html`, "Return to practice examples", false],
   ];
   const cards = steps.map(([number, when, title, copy, href, cta, primary]) =>
     `<li class="flow-card"><span class="step"><span class="step-number">${number}</span>${esc(when)}</span><h2>${esc(title)}</h2><p>${esc(copy)}</p><a class="button-link${primary ? " primary" : ""}" href="${href}">${esc(cta)}</a></li>`).join("");
-  const body = `<div class="session-context"><div><p class="eyebrow">You are here</p><strong>Course map / Session ${nn}</strong><span>${esc(part.name)} · ${esc(part.range)}</span></div><div class="session-progress"><span>Progress</span><strong>${Math.round((session.n / SESSIONS.length) * 100)}%</strong><div class="course-progress"><span style="width:${Math.round((session.n / SESSIONS.length) * 100)}%"></span></div></div></div>
+  const detail = `<section class="session-details" aria-labelledby="session-details-title"><div class="session-detail-lead"><p class="eyebrow">Session at a glance</p><h2 id="session-details-title">Know what success looks like.</h2><p>Use this outcome as your checkpoint before moving to the next session.</p></div><dl class="session-detail-list"><div><dt>Time</dt><dd>${esc(session.duration)}</dd></div><div><dt>Before you start</dt><dd>${esc(session.prerequisites)}</dd></div><div><dt>Course outcomes</dt><dd>${esc(session.outcomes.join(" · "))}</dd></div><div><dt>Deliverable</dt><dd>${esc(session.deliverable)}</dd></div></dl><div class="session-objectives"><h3>By the end, you can…</h3><ul>${session.objectives.map((objective) => `<li>${esc(objective)}</li>`).join("")}</ul></div></section>`;
+  const body = `<div class="session-context"><div><p class="eyebrow">You are here</p><strong>Course map / Session ${nn}</strong><span>${esc(part.name)} · ${esc(part.range)}</span></div><div class="session-progress"><span>Course position · not completion</span><strong>${session.n} / ${SESSIONS.length}</strong><div class="course-progress" aria-hidden="true"><span style="width:${Math.round((session.n / SESSIONS.length) * 100)}%"></span></div></div></div>
 <div class="head-meta">${chip(`Part ${part.id} · ${part.name}`)}${session.tags.map(chip).join("")}</div>
+${detail}
+<p class="study-estimate">The 3-hour class and weekly milestone follow the course plan. Preparation/practice estimates are suggestions; graded homework may take longer and follows its own requirements, not this milestone. <a href="../guides/installation.html">Need help with local setup?</a></p>
 <ol class="session-flow">${cards}${homeworkCards(session, brief)}</ol>
-<aside class="notice"><p><strong>Practice only.</strong> Complete the tasks in your local project. Submission, grading, exam material, and answer keys are intentionally not hosted here. Homework is submitted on LMS (ZIP + video link) — the full brief, the how-to, and the submission steps are in steps 04–06 above.</p></aside>
+${sessionSelfCheck(session)}
+<aside class="notice"><p> Complete the tasks in your local project. ${session.n === 8 ? "Session 08 has no graded homework. Follow the lecturer's exam instructions." : "Homework requirements are in the linked sheet; push the required files to GitHub, put the viewable video URL in README.md, and enter both links in the class Google Sheet."} Grades, exam papers, and answer keys are not hosted here.</p></aside>
 <nav class="pager" aria-label="Adjacent sessions">${adjacent(previous, "Previous", "prev")}${adjacent(next, "Next", "next")}</nav>`;
   return page({
     title: `Session ${session.n}: ${session.title}`, heading: session.title, lead: session.summary,
@@ -482,17 +525,18 @@ function homeworkIndex() {
 <p>${esc(HOMEWORKS[item.session.n] ?? item.session.summary)}</p>
 </li>`).join("\n");
   const intro = `<article class="doc">
-<p>Homework is the graded half of the course: every week you build a small task from the session you just covered, then <strong>prove it is done and it is yours</strong>. Homework is set at the end of each session and is <strong>due Sunday 23:59</strong> of the following week on LMS. (Week 8 is the midterm — no graded homework.)</p>
-<p>Each week you submit <strong>two things</strong> on LMS:</p>
+<p>Homework is the graded half of the course: each week you build a small task from the session you just covered, then <strong>prove it is done and it is yours</strong>. Homework is due Sunday 23:59; the exact deadline and submission settings come from the class Telegram announcement. (Week 8 is the midterm — no graded homework.)</p>
+<p>Submit through the GitHub + Google Sheet workflow:</p>
 <ol>
-<li><strong>Part 1 — the code ZIP.</strong> Zip the finished project folder and upload it to the LMS assignment.</li>
-<li><strong>Part 2 — the video link.</strong> Record a 1–2 minute screen-and-voice demo with <strong>OBS Studio</strong>, upload it to <strong>your own YouTube channel as Unlisted</strong>, add it to your semester playlist <code>INS3064 — Homework — &lt;Your Full Name&gt;</code>, and paste the video (or playlist) URL into the LMS "Video Link" field. Upload the link — never the video file.</li>
+<li><strong>Push the source files.</strong> Commit the required project files to the correctly named GitHub repository announced by the instructor.</li>
+<li><strong>Link the demo.</strong> Record a 1–2 minute narrated video, upload it to your own YouTube channel or Google Drive, and put the viewable video URL in the repository <code>README.md</code>.</li>
+<li><strong>Enter both links.</strong> Add the GitHub repository link and video link to the correct row of the class Google Sheet shared in Telegram.</li>
 </ol>
-<p>Every sheet ends with a <strong>Video Checklist — What to Show</strong>: the exact items to demonstrate in your recording, so the grader can see the homework works and the code is yours. Test your YouTube link in an incognito window before submitting — Private links cannot be graded.</p>
+<p>Do not submit a ZIP or video link through LMS. Do not guess the GitHub name, Sheet URL, deadline, or access settings. Every sheet ends with a <strong>Video Checklist — What to Show</strong> so the grader can see the homework works and the code is yours.</p>
 </article>`;
   return page({
     title: "Homework", heading: "Weekly homework",
-    lead: "Fourteen graded sheets — build the task, record a short OBS demo, submit ZIP + YouTube link on LMS.",
+    lead: "Fourteen graded sheets — build the task, push the source to GitHub, and submit repository + video links through the class Google Sheet.",
     depth: 1, section: "Homework",
     eyebrow: `${HOMEWORK_SOURCES.length} graded sheets`, body: `${intro}<ul class="resource-grid">${cards}</ul>`,
   });
@@ -507,51 +551,52 @@ function pager(session, folder) {
   return `<nav class="pager" aria-label="Adjacent ${folder}">${link(previous, "Previous", "prev")}${link(next, "Next", "next")}</nav>`;
 }
 
-function learningProgress(current = 1) {
+function learningProgress(current = 0) {
   const percent = Math.round((current / SESSIONS.length) * 100);
   return `<section class="learning-progress" aria-label="Course progress">
-<div class="progress-heading"><div><p class="eyebrow">Your learning position</p><h2>Session ${pad(current)} of ${SESSIONS.length}</h2></div><strong>${percent}% complete</strong></div>
-<div class="course-progress" role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="${current}" aria-label="${percent}% of the course"><span style="width:${percent}%"></span></div>
-<div class="progress-meta"><span>PHP foundations → secure AJAX</span><a href="sessions/index.html">View the full course map →</a></div>
+<div class="progress-heading"><div><p class="eyebrow">Your learning progress</p><h2 data-completion-label>${current} of ${SESSIONS.length} sessions completed</h2></div><strong data-completion-percent>${percent}%</strong></div>
+<div class="course-progress" data-completion-bar role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="${current}" aria-label="Completed sessions"><span style="width:${percent}%"></span></div>
+<div class="progress-meta"><span>Mark a session complete when you feel ready. Saved on this device.</span><a href="#course">Explore the course map →</a></div>
 </section>`;
 }
 
 function nextStepPanel() {
-  return `<section class="next-step-panel" aria-labelledby="next-step-title"><div class="next-step-copy"><span class="status-dot">Next step</span><p class="eyebrow">Start with the first milestone</p><h2 id="next-step-title">Set up PHP, then build your first dynamic page.</h2><p>Follow one simple rhythm: prepare before class, participate in class, practise locally, then submit the weekly task on LMS.</p><div class="hero-actions"><a class="button-link primary" href="sessions/session-01.html">Open Session 01</a><a class="button-link" href="guides/start-here.html">How this portal works</a></div></div><div class="next-step-map" aria-label="The four-step learning rhythm"><div><span>01</span><strong>Before class</strong><small>Read & prepare</small></div><div><span>02</span><strong>In class</strong><small>Follow & ask</small></div><div><span>03</span><strong>After class</strong><small>Build locally</small></div><div><span>04</span><strong>Homework</strong><small>Submit on LMS</small></div></div></section>`;
+  return `<section class="next-step-panel" aria-labelledby="next-step-title"><div class="next-step-copy"><span class="status-dot">Your next small win</span><p class="eyebrow">Learn a little. Build something.</p><h2 id="next-step-title" data-next-step-title>Start with the server, not the stress.</h2><p data-next-step-copy>Read one example, run it locally, then change one thing. The course gets easier when every session leaves you with something working.</p><div class="hero-actions"><a class="button-link primary" data-resume-link href="sessions/session-01.html">Start Session 01 →</a><a class="button-link" href="guides/start-here.html">New here? Start here</a></div><p class="resume-caption" data-resume-caption>Your place is saved automatically on this device.</p></div><div class="next-step-map" aria-label="The four-step learning rhythm"><div><span>01 / PREPARE</span><strong>Read & explore</strong><small>Understand the idea</small></div><div><span>02 / LEARN</span><strong>Follow & ask</strong><small>One concept at a time</small></div><div><span>03 / PRACTISE</span><strong>Code & experiment</strong><small>Make it work locally</small></div><div><span>04 / REFLECT</span><strong>Check & submit</strong><small>See how far you’ve come</small></div></div></section>`;
 }
 
 function homePage() {
   const resources = [
     ["Sessions", "Follow the 15-week course map from PHP foundations to secure AJAX.", "#course", "Course map", "app-resource app-resource--primary"],
-    ["Homework", "Open the weekly brief, build locally, and submit your ZIP + video link on LMS.", "#homework", "Practice", "app-resource app-resource--action"],
+    ["Homework", "Open the weekly brief, build locally, push your work to GitHub, and add the repository and video links to the class Google Sheet.", "#homework", "Practice", "app-resource app-resource--action"],
     ["Ebook", "Read the complete chapters with examples, exercises, and a minimum path.", "#library", "Read", "app-resource"],
     ["Slides", "Review focused lecture decks one idea at a time.", "slides/index.html", "Review", "app-resource"],
     ["Guides", "Set up XAMPP and keep the essential references nearby.", "#guides", "Setup", "app-resource"],
   ].map(([title, summary, href, badge, modifier]) => `<a class="${modifier}" href="${href}"><span class="app-resource-badge">${esc(badge)}</span><strong>${esc(title)}</strong><span>${esc(summary)}</span><b>Open <span aria-hidden="true">→</span></b></a>`).join("");
 
   const stats = `<div class="app-stat"><strong>15</strong><span>sessions</span></div><div class="app-stat"><strong>14</strong><span>homework sheets</span></div><div class="app-stat"><strong>4</strong><span>learning parts</span></div>`;
-  const library = SESSIONS.map((session) => `<a class="app-list-item" href="ebook/${pad(session.n)}-${session.slug}.html"><span class="app-list-number">${pad(session.n)}</span><span><strong>${esc(session.title)}</strong><small>${esc(session.summary)}</small></span><b aria-hidden="true">→</b></a>`).join("");
+  const library = SESSIONS.map((session) => `<a class="app-list-item" data-session-item="${session.n}" data-part="${session.part}" data-session-title="${esc(session.title)}" data-search-text="${esc(session.tags.join(" "))}" href="ebook/${pad(session.n)}-${session.slug}.html"><span class="app-list-number">${pad(session.n)}</span><span><strong>${esc(session.title)}</strong><small>${esc(session.summary)}</small></span><span class="session-state" data-session-state="${session.n}">Not started</span></a>`).join("");
   const guideLinks = GUIDES.filter((guide) => guide.slug !== "instructor-guide").map((guide) => `<a class="app-list-item" href="guides/${guide.slug}.html"><span class="app-list-icon">${esc(guide.kicker.slice(0, 1))}</span><span><strong>${esc(guide.title)}</strong><small>${esc(guide.summary)}</small></span><b aria-hidden="true">→</b></a>`).join("");
-  const homeworkList = SESSIONS.filter((session) => session.n !== 8).map((session) => `<a class="app-list-item" href="homework/session-${pad(session.n)}/homework.html"><span class="app-list-number">${pad(session.n)}</span><span><strong>${esc(session.title)}</strong><small>${esc(HOMEWORKS[session.n] || session.summary)}</small></span><b aria-hidden="true">→</b></a>`).join("");
+  const homeworkList = SESSIONS.filter((session) => session.n !== 8).map((session) => `<a class="app-list-item homework-list-item" href="homework/session-${pad(session.n)}/homework.html"><span class="app-list-number">${pad(session.n)}</span><span><strong>${esc(session.title)}</strong><small>${esc(HOMEWORKS[session.n] || session.summary)}</small><span class="homework-meta">Due Sunday 23:59 · week ${session.n + 1} · GitHub repository + video links</span></span><b aria-hidden="true">→</b></a>`).join("");
 
   const appViews = `
 <section class="app-view is-active" data-spa-view="dashboard" id="dashboard" aria-labelledby="dashboard-title">
-  <div class="app-view-head"><div><p class="eyebrow">Dashboard</p><h2 id="dashboard-title">Start with the first milestone.</h2></div><p>This one page is your command center. Use the left menu to move between overview, course map, library, homework, and guides without loading another page.</p></div>
+  <div class="app-view-head"><div><p class="eyebrow">Your learning space</p><h2 id="dashboard-title" tabindex="-1">Small steps. Real progress.</h2></div><p>PHP, MySQL, and a little curiosity. Everything you need to prepare, practise, and build with confidence.</p></div>
   ${nextStepPanel()}
   ${learningProgress()}
-  <div class="app-panel"><div class="app-panel-head"><div><p class="eyebrow">This week</p><h3>Session 01 · Introduction to PHP</h3></div><span class="badge">7% complete</span></div><div class="app-grid app-grid--3"><div class="app-stage"><span>01</span><strong>Before class</strong><p>Read the chapter and install XAMPP so the examples run locally.</p></div><div class="app-stage"><span>02</span><strong>In class</strong><p>Follow the deck and ask questions while the code is projected.</p></div><div class="app-stage"><span>03</span><strong>After class</strong><p>Rebuild the exercises in <code>htdocs</code> and keep a working copy.</p></div></div></div>
-  <div class="app-grid app-grid--2"><div class="app-panel"><div class="app-panel-head"><div><p class="eyebrow">Resources</p><h3>Quick access</h3></div></div><div class="app-resource-grid">${resources}</div></div><div class="app-panel"><div class="app-panel-head"><div><p class="eyebrow">Progress</p><h3>Course position</h3></div></div><div class="app-stat-grid">${stats}</div><p class="app-note">The dashboard is static and fast; the sections switch instantly with hash navigation.</p></div></div>
+  <div class="app-panel"><div class="app-panel-head"><div><p class="eyebrow">A simple study routine</p><h3>Understand it. Try it. Build it.</h3></div><span class="badge">At your own pace</span></div><div class="app-grid app-grid--3"><div class="app-stage"><span>01</span><strong>Before class</strong><p>Read the chapter and install XAMPP so the examples run locally.</p></div><div class="app-stage"><span>02</span><strong>In class</strong><p>Follow the deck and ask questions while the code is projected.</p></div><div class="app-stage"><span>03</span><strong>After class</strong><p>Rebuild the exercises in <code>htdocs</code> and keep a working copy.</p></div></div></div>
+   <div class="app-grid app-grid--2"><div class="app-panel"><div class="app-panel-head"><div><p class="eyebrow">Resources</p><h3>Quick access</h3></div></div><div class="app-resource-grid">${resources}</div></div><div class="app-panel"><div class="app-panel-head"><div><p class="eyebrow">The journey ahead</p><h3>From your first echo to a web app</h3></div></div><div class="app-stat-grid">${stats}</div><p class="app-note">Stuck? Each chapter includes worked examples, exercises, and a minimum path to help you get moving again.</p><a class="study-tip" href="guides/php-mysql-cheat-sheet.html"><span aria-hidden="true">&lt;/&gt;</span><span><strong>Keep the cheat sheet nearby</strong><small>A quick reminder, not another thing to memorise.</small></span><b aria-hidden="true">→</b></a></div></div>
 </section>
 <section class="app-view" data-spa-view="course" id="course" hidden aria-labelledby="course-title">
   <div class="app-view-head"><div><p class="eyebrow">Course map</p><h2 id="course-title">Follow the four-part learning path.</h2></div><p>Each part builds on the previous one. Open a session hub when you want the chapter, slides, practice, and homework for that week.</p></div>
-  ${partSections("")}
+  ${courseRoadmap()}${partSections("")}
 </section>
 <section class="app-view" data-spa-view="library" id="library" hidden aria-labelledby="library-title">
-  <div class="app-view-head"><div><p class="eyebrow">Library</p><h2 id="library-title">Read the chapters in order.</h2></div><p>Every chapter stays on its own generated page so links remain shareable and the source markdown pipeline stays intact.</p></div>
-  <div class="app-list">${library}</div>
+  <div class="app-view-head"><div><p class="eyebrow">Library</p><h2 id="library-title">A chapter for every next step.</h2></div><p>Clear explanations, real examples, and exercises to make each concept click. Start at the beginning or find what you need.</p></div>
+  <div data-filter-scope><label class="library-search" for="chapter-search"><span>Find a chapter</span><input id="chapter-search" type="search" placeholder="Try PHP, forms, JOIN, or security…" data-filter=".app-list-item" autocomplete="off"><kbd aria-hidden="true">/</kbd></label><div class="library-filters" data-library-filters hidden><label>Learning stage<select data-filter-part><option value="">All four stages</option>${PARTS.map((part) => `<option value="${part.id}">${part.id}. ${esc(part.name)}</option>`).join("")}</select></label><label>Learning status<select data-filter-learning><option value="">All sessions</option><option value="not-started">Not started</option><option value="in-progress">In progress</option><option value="completed">Completed</option></select></label><button type="button" class="button-link" data-filter-reset>Clear filters</button></div><p class="search-status" data-filter-status role="status"></p><div class="app-list">${library}</div><div class="search-empty" data-filter-empty hidden><strong>No chapters found.</strong><p>Try a shorter keyword, or clear the stage and status filters.</p></div></div>
 </section>
 <section class="app-view" data-spa-view="homework" id="homework" hidden aria-labelledby="homework-title">
   <div class="app-view-head"><div><p class="eyebrow">Homework</p><h2 id="homework-title">Build, record, submit.</h2></div><p>Fourteen sheets are linked here. Session 08 is midterm week, so it intentionally has no graded homework.</p></div>
+  <div class="app-panel homework-guidance"><h3>Your submission in three steps</h3><ol><li><strong>Read &amp; build.</strong> The sheet's requirements and rubric are the contract. Weekly course milestones are separate practice checkpoints.</li><li><strong>Test &amp; explain.</strong> Check every requirement, then follow the sheet's Video Checklist in a 1–2 minute screen-and-voice demo.</li><li><strong>Submit both links.</strong> Push the source files to the correctly named GitHub repository, put the viewable video URL in its README.md, and enter the repository and video links in the class Google Sheet. The exact naming, Sheet URL, deadline, and access settings come from Telegram.</li></ol><a href="homework/index.html">Open the full submission guide →</a></div>
   <div class="app-list">${homeworkList}</div>
 </section>
 <section class="app-view" data-spa-view="guides" id="guides" hidden aria-labelledby="guides-title">
@@ -559,23 +604,36 @@ function homePage() {
   <div class="app-list">${guideLinks}</div>
 </section>
 <section class="app-view" data-spa-view="resources" id="resources" hidden aria-labelledby="resources-title">
-  <div class="app-view-head"><div><p class="eyebrow">Resources</p><h2 id="resources-title">Everything in one place.</h2></div><p>Use this view when you want the same launchpad as the dashboard, but with the resource links grouped in one clean grid.</p></div>
+  <div class="app-view-head"><div><p class="eyebrow">Resources</p><h2 id="resources-title">Everything in one place.</h2></div><p>Jump into a lesson, review the slides, or grab a reference. Your learning workspace stays right here.</p></div>
   <div class="app-panel"><div class="app-resource-grid app-resource-grid--wide">${resources}</div></div>
+</section>
+<section class="app-view reader-view" data-spa-view="reader" id="reader" hidden aria-labelledby="reader-title">
+  <div class="reader-toolbar"><div class="reader-heading"><a href="#library" class="reader-back">← Library</a><h2 id="reader-title" tabindex="-1">Learning material</h2></div><div class="reader-actions"><button type="button" class="button-link" data-complete-session hidden aria-pressed="false">Mark complete</button><button type="button" class="button-link" data-focus-toggle aria-pressed="false">Focus mode</button><a class="button-link" data-reader-original href="ebook/index.html" target="_blank" rel="noopener">Open page ↗</a></div></div>
+  <p class="reader-status" data-reader-status role="status">Loading your learning material…</p>
+  <iframe class="reader-frame" data-reader-frame title="Learning material" hidden></iframe>
+  <noscript><p>Open the chapters from the library to read without JavaScript.</p></noscript>
 </section>`;
 
-  const body = `<div class="app-shell">
+  const materialPages = [
+    ...["ebook", "slides", "sessions", "guides", "homework"].map((folder) => `${folder}/index.html`),
+    ...SESSIONS.flatMap((session) => [`ebook/${pad(session.n)}-${session.slug}.html`, `slides/${pad(session.n)}-${session.slug}.html`, `sessions/session-${pad(session.n)}.html`]),
+    ...GUIDES.map((guide) => `guides/${guide.slug}.html`),
+    ...HOMEWORK_SOURCES.map((item) => `homework/session-${pad(item.session.n)}/homework.html`),
+  ];
+  const body = `<div class="app-shell" data-material-pages="${esc(materialPages.join(" "))}">
     <aside class="app-sidebar">
-      <div class="app-side-head"><span class="status-dot">INS3064</span><p>Student learning portal</p></div>
-      <nav class="app-nav" aria-label="Learning sections"><a class="app-nav-link is-active" href="#dashboard" data-spa-nav="dashboard">Dashboard</a><a class="app-nav-link" href="#course" data-spa-nav="course">Course map</a><a class="app-nav-link" href="#library" data-spa-nav="library">Library</a><a class="app-nav-link" href="#homework" data-spa-nav="homework">Homework</a><a class="app-nav-link" href="#guides" data-spa-nav="guides">Guides</a><a class="app-nav-link" href="#resources" data-spa-nav="resources">Resources</a></nav>
-      <div class="app-side-card"><p class="eyebrow">Quick rule</p><p>Prepare → attend → practise → submit. That’s the weekly rhythm for this course.</p></div>
+      <div class="app-side-head"><span class="status-dot">INS3064</span><p>A little progress, every day.</p></div>
+      <nav class="app-nav" aria-label="Learning sections"><a class="app-nav-link is-active" href="#dashboard" data-spa-nav="dashboard"><span class="nav-icon" aria-hidden="true">⌂</span>Overview</a><a class="app-nav-link" href="#course" data-spa-nav="course"><span class="nav-icon" aria-hidden="true">◇</span>Course map<span class="nav-count">15</span></a><a class="app-nav-link" href="#library" data-spa-nav="library"><span class="nav-icon" aria-hidden="true">▤</span>Library</a><a class="app-nav-link" href="#homework" data-spa-nav="homework"><span class="nav-icon" aria-hidden="true">✓</span>Homework<span class="nav-count">14</span></a><a class="app-nav-link" href="#guides" data-spa-nav="guides"><span class="nav-icon" aria-hidden="true">⌘</span>Guides</a><a class="app-nav-link" href="#resources" data-spa-nav="resources"><span class="nav-icon" aria-hidden="true">⊞</span>Resources</a></nav>
+      <div class="app-side-card"><p class="eyebrow">A friendly reminder</p><p>You don’t have to get it right the first time. Read, try, debug, repeat.</p><a href="guides/installation.html">Set up your workspace →</a></div>
     </aside>
     <div class="app-content">${appViews}</div>
   </div>`;
 
   return page({
-    title: "Student Learning Portal", heading: "Build dynamic web applications.",
-    lead: "INS3064 learning materials for PHP, MySQL, web security, jQuery, and AJAX — organised into one clear path.",
+    title: "Student Learning Portal", heading: "Learn the patterns. Build the app.",
+    lead: "A practical INS3064 path from your first PHP page to a secure, database-backed web application — read, practise, and keep moving.",
     eyebrow: "INS3064 · Student learning portal", pageClass: "home-page", body,
+    extraHead: '<noscript><style>.app-view[hidden]:not(.reader-view){display:block!important;margin-top:3rem}.reader-view{display:none}</style></noscript>',
   });
 }
 

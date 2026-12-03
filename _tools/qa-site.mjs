@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SESSION_GUIDANCE } from "./session-guidance.mjs";
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const SITE=path.join(ROOT,"site");
@@ -21,12 +22,12 @@ for(const file of htmlFiles)pages.set(file,await readFile(path.join(SITE,file),"
 const count=(text,regex)=>(text.match(regex)||[]).length;
 
 console.log("== inventory =====================================================");
-const expectedGroups={root:1,ebook:16,slides:16,sessions:16,guides:7,homework:15};
+const expectedGroups={root:1,ebook:16,slides:16,sessions:16,guides:8,homework:15};
 const groups={root:htmlFiles.filter((f)=>!f.includes("/")).length,ebook:htmlFiles.filter((f)=>f.startsWith("ebook/")).length,slides:htmlFiles.filter((f)=>f.startsWith("slides/")).length,sessions:htmlFiles.filter((f)=>f.startsWith("sessions/")).length,guides:htmlFiles.filter((f)=>f.startsWith("guides/")).length,homework:htmlFiles.filter((f)=>f.startsWith("homework/")).length};
 for(const [group,want] of Object.entries(expectedGroups))groups[group]===want?ok(`${group}: ${want} page(s)`):bad(`${group}: expected ${want}, found ${groups[group]}`);
 const allowed=/^(?:\.nojekyll|assets\/(?:site\.css|site\.js)|(?:index|ebook\/[a-z0-9-]+|slides\/[a-z0-9-]+|sessions\/[a-z0-9-]+|guides\/[a-z0-9-]+|homework\/(?:index|session-\d{2}\/homework))\.html)$/;
 for(const file of files)if(!allowed.test(file))bad(`unexpected public file: ${file}`);
-if(files.length===74)ok("only 71 HTML pages, two shared assets, and .nojekyll");else bad(`expected 74 public files, found ${files.length}`);
+if(files.length===75)ok("only 72 HTML pages, two shared assets, and .nojekyll");else bad(`expected 75 public files, found ${files.length}`);
 
 console.log("== document structure ============================================");
 const VOID_ELEMENTS=new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"]);
@@ -105,10 +106,10 @@ for(const [file,source] of pages){
     }
     if(file.startsWith("slides/")&&count(source,/data-slide(?:\s|>)/g)<5)bad(`${file}: fewer than five generated slides`);
     if(file.startsWith("homework/")){
-      /* A homework sheet that ships must carry the weekly submission contract. */
-      if(!/Part 2/.test(source)||!/Video Link/.test(source)||!/YouTube/.test(source))bad(`${file}: homework sheet missing the video-link submission contract`);
-      if(!/Video Checklist/.test(source))bad(`${file}: homework sheet missing the video checklist section`);
-      if(/Google Drive/i.test(source))bad(`${file}: still references Google Drive instead of YouTube`);
+      /* Every graded homework sheet carries the GitHub + README + Sheet contract. */
+      if(!/GitHub/i.test(source)||!/Google Sheet/i.test(source)||!/README\.md/i.test(source)||!/Video Checklist/i.test(source))bad(`${file}: homework sheet missing the GitHub/README/Sheet submission contract`);
+      if(/(?:upload|submit|hand[- ]?in)\s+(?:the|a|your)?\s*(?:[^.\n]{0,80}\s+)?(?:to|on|via)\s+LMS|(?:ZIP|LMS)\s+(?:upload|assignment|field)/i.test(source))bad(`${file}: contains obsolete LMS/ZIP submission wording`);
+      if(/playlist|Unlisted/i.test(source))bad(`${file}: contains obsolete playlist/unlisted video wording`);
       if(/href="[^"]*homework\.md/.test(source))bad(`${file}: links to raw markdown instead of rendered homework page`);
     }
   }
@@ -123,7 +124,7 @@ const forbidden=[
   [/PLACEHOLDER\s+[—-]\s+(?:ebook|homework|exercise|spec|rubric|canvas|Marp)/i,"scaffold placeholder"],
   [/\[Submission date and time\]|Submit via LMS|File to Submit|SUBMISSION GUIDELINES/i,"inactive submission instruction"],
   [/(?:BEGIN (?:RSA|OPENSSH|EC) PRIVATE KEY|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})/,"secret credential"],
-  [/Google Drive/i,"stale Google Drive reference (video flow is YouTube)"],
+
   [/[\uFFFD]/,"replacement character"],
   [/(?:â€|Ä‘|Ã¡|ðŸ)/,"mojibake"],
 ];
@@ -142,6 +143,35 @@ if(!forbidden.some(([pattern])=>pattern.test(combined)))ok("no wrong-course text
 console.log("== responsive and interactive assets =============================");
 const css=await readFile(path.join(SITE,"assets","site.css"),"utf8");
 const js=await readFile(path.join(SITE,"assets","site.js"),"utf8");
+console.log("== learning workspace ============================================");
+for(let n=1;n<=15;n+=1){
+  const nn=String(n).padStart(2,"0");
+  const source=pages.get(`sessions/session-${nn}.html`)??"";
+  const guidance=SESSION_GUIDANCE[n];
+  if(!guidance||![guidance.before,guidance.during,guidance.after].every((text)=>typeof text==="string"&&text.length>50)||guidance.checks?.length!==2){bad(`session ${nn}: incomplete study guidance`);continue;}
+  for(const text of [guidance.before,guidance.during,guidance.after,...guidance.checks])if(!source.includes(esc(text)))bad(`session ${nn}: study guidance not rendered faithfully`);
+  if(count(source,/data-study-check="/g)!==2)bad(`session ${nn}: expected two personal self-checks`);
+  for(const marker of ["Course position · not completion","Preparation/practice estimates are suggestions","self-check-title"])if(!source.includes(marker))bad(`session ${nn}: missing ${marker}`);
+  if(n===8&&/href="\.\.\/homework\/session-08/.test(source))bad("midterm session must not invent homework");
+  if(n!==8&&!source.includes(`../homework/session-${nn}/homework.html`))bad(`session ${nn}: missing graded brief link`);
+}
+ok("checked 15 session study prompts, personal self-checks, course-position labels and homework links");
+const home=pages.get("index.html");
+const materialPages=(home.match(/data-material-pages="([^"]*)"/)?.[1]??"").split(" ").filter(Boolean);
+const expectedMaterials=htmlFiles.filter((file)=>file!=="index.html");
+const missingMaterials=expectedMaterials.filter((file)=>!materialPages.includes(file));
+const unknownMaterials=materialPages.filter((file)=>!pages.has(file)||file==="index.html");
+if(missingMaterials.length||unknownMaterials.length||new Set(materialPages).size!==materialPages.length)bad(`reader allowlist mismatch: missing=${missingMaterials.join(",")}, unknown=${unknownMaterials.join(",")}`);
+else ok(`${materialPages.length} published documents are explicitly reader-allowlisted`);
+for(const view of ["dashboard","course","library","homework","guides","resources","reader"]){
+  count(home,new RegExp(`data-spa-view="${view}"`,"g"))===1?ok(`workspace view: ${view}`):bad(`missing or repeated workspace view: ${view}`);
+}
+for(const marker of ["data-reader-frame","data-reader-original","data-complete-session","data-focus-toggle","data-resume-link","data-filter-empty"]){
+  home.includes(marker)?ok(marker):bad(`missing workspace control: ${marker}`);
+}
+if(!/data-completion-bar[^>]*aria-valuenow="0"/.test(home))bad("fresh progress must start at zero");
+if(!home.includes("display:block!important"))bad("no-JS views must override the global hidden rule");
+if(!/\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(css))bad("hidden views need a reliable global rule");
 for(const breakpoint of ["1080px","900px","680px","420px"])css.includes(`max-width: ${breakpoint}`)?ok(`responsive breakpoint ${breakpoint}`):bad(`missing responsive breakpoint ${breakpoint}`);
 for(const feature of ["prefers-reduced-motion","overflow-x: auto","@media print","data-theme","data-filter","data-deck","data-deck-mode","IntersectionObserver","code-block","callout"]){
   (css+js).includes(feature)?ok(feature):bad(`missing ${feature}`);

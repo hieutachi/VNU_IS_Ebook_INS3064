@@ -73,6 +73,10 @@ the source code instead of running it.
   you the task, the rubric, and exactly what to submit. See
   [How homework works](00_student_guide.md#how-homework-works).
 
+### 📤 Submission reminder
+
+Before Sunday 23:59, submit the week's homework through the class workflow announced in Telegram: push the required source files to the correctly named GitHub repository (not a ZIP), upload a short narrated demo to your own YouTube channel or Google Drive, put the viewable video URL in the repository `README.md`, and enter both links in the class Google Sheet. The exact GitHub name, Sheet URL, deadline, and access settings are supplied by the instructor in Telegram; do not guess them.
+
 ### 💡 Read the minimum path when time is short
 Every chapter opens with a **Minimum path** box: a handful of links that carry the
 core of the chapter. If you are short on time or losing confidence, do those in

@@ -1,27 +1,20 @@
 # Homework 3: Dynamic Websites and Forms
 
-> **Due:** Sunday 23:59 via LMS | **Files:** `register.php`, `survey.php`, `summary.php`
+> **Due:** Sunday 23:59 | **Files:** `register.php`, `survey.php`, `summary.php`
 
 ## How to Submit
 
-Submit **two things** on LMS before the deadline (Sunday 23:59):
 
-**Part 1 — Code ZIP**
-1. Save all files (`register.php`, `survey.php`, `summary.php`) in one folder
-2. Test each file in browser via `http://localhost/INS3064/session03/`
-3. Compress the folder into a `.zip` named `homework03.zip`
-4. Upload the `.zip` to LMS before the deadline (Sunday 23:59)
+**Submit this homework through GitHub and the class Google Sheet. Do not submit a ZIP or use LMS for the hand-in.** Follow the deadline and access instructions announced by the instructor in the class Telegram group.
 
-**Part 2 — Video presentation link (OBS → YouTube)**
+1. **Prepare and test your files.** Keep all required source/project files and supporting deliverables listed below. Test each file in the browser via `http://localhost/INS3064/session03/`. Do not submit screenshots instead of source files.
+2. **Push the work to GitHub.** Use the exact account and repository naming rule from the Telegram announcement; do not guess a username or repository name. Push this homework's required files and apply the announced access settings.
+3. **Record a short narrated demo (1–2 minutes).** Show the items in the Video Checklist below while explaining what you built. Upload the video to your own YouTube channel or Google Drive and make the link viewable to the instructor. Test it as a viewer or while signed out.
+4. **Put the video URL in the repository README.** Add a clearly labelled link, such as "Homework 03 demo", to the homework repository's README.md. Do not commit the video file itself.
+5. **Enter both links in the class Google Sheet.** Use the Sheet shared in the Telegram announcement and enter the GitHub repository link and video link in the correct row and columns.
+6. **Verify the submission.** Check the pushed files, repository README, viewable video URL, and both links in the correct Sheet row before the deadline.
 
-Record a short screen+voice video, upload it to **your own YouTube channel as Unlisted**, add it to your semester playlist, and paste the link on LMS. Do **not** upload the video file to LMS.
-
-1. **Record with OBS (1–2 minutes).** Open OBS Studio → add a **Display Capture** (or Window Capture) source → start recording. Walk through your finished homework **live on screen** and **speak out loud** — no camera needed, screen + microphone is enough. Follow the **Video Checklist — What to Show** section at the bottom of this sheet so the lecturer can confirm the work is done and is yours.
-2. **Upload to YouTube as Unlisted.** In YouTube Studio, upload the recording and set visibility to **Unlisted** (not Public, not Private). Unlisted means only people with the link can watch — it does not appear in search or on your channel page, but the lecturer can open it. (Private links will not work for grading.)
-3. **Add it to your homework playlist.** Create one playlist for the whole semester named `INS3064 — Homework — <Your Full Name>` and add this week's video to it (in YouTube Studio: SAVE → + Create new playlist, visibility Unlisted). The playlist collects every week's demo in one place; you create and own it — there is no shared class playlist.
-4. **Paste the link on LMS.** Copy the **video URL** (or the playlist URL) and paste it into the **"Video Link" field** on LMS (next to the ZIP upload).
-
-> ✅ **Checklist before submitting:** video is 1–2 minutes · your voice explains the flow (not just silent screen capture) · validation errors are shown on screen · visibility is **Unlisted** · video is in your `INS3064 — Homework — <Your Name>` playlist · the YouTube link opens and plays in an incognito/private browser window (test this yourself!).
+> **Checklist:** required files are pushed to the correctly named GitHub repository · the repository README contains the working video URL · the instructor can view the video · both links are entered in the correct Google Sheet row. The exact GitHub name, Sheet URL, deadline, and access settings come from the instructor's Telegram announcement; do not guess them.
 
 ## Overview
 
