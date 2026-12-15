@@ -340,6 +340,7 @@
     document.body.classList.add("embedded-page");
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
+      if (document.body.classList.contains("has-code-modal")) return;
       try {
         if (window.parent.ins3064ExitFocus) window.parent.ins3064ExitFocus();
       } catch (_error) { /* Cross-origin embedding has no workspace controls. */ }
@@ -502,12 +503,7 @@
     }, 2400);
   }
 
-  document.addEventListener("click", function (event) {
-    var button = event.target.closest && event.target.closest("[data-code-copy]");
-    if (!button) return;
-    var figure = button.closest(".code-block");
-    var code = figure && figure.querySelector("pre code");
-    if (!code) return;
+  function copyCodeElement(code, button) {
     function fallback() {
       flashButton(button, selectListing(code) ? "Selected \u2014 press Ctrl+C" : "Select the code, then Ctrl+C");
     }
@@ -515,7 +511,154 @@
     navigator.clipboard.writeText(code.textContent)
       .then(function () { flashButton(button, "Copied"); })
       .catch(fallback);
+  }
+
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("[data-code-copy]");
+    if (!button) return;
+    var figure = button.closest(".code-block");
+    var code = figure && figure.querySelector("pre code");
+    if (!code) return;
+    copyCodeElement(code, button);
   });
+
+  /* ---- Zoom code (full screen) ---- */
+  var codeBlocks = document.querySelectorAll(".code-block");
+  if (codeBlocks.length) {
+    var zoomIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<polyline points="10 2 14 2 14 6"></polyline><polyline points="6 14 2 14 2 10"></polyline>'
+      + '<line x1="14" y1="2" x2="9.5" y2="6.5"></line><line x1="2" y1="14" x2="6.5" y2="9.5"></line></svg>';
+
+    codeBlocks.forEach(function (figure) {
+      var meta = figure.querySelector(".code-meta");
+      if (!meta || meta.querySelector("[data-code-zoom]")) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "code-zoom";
+      btn.setAttribute("data-code-zoom", "");
+      btn.setAttribute("aria-label", "View code full screen");
+      btn.setAttribute("title", "View code full screen");
+      btn.innerHTML = zoomIcon + "<span>Zoom</span>";
+      meta.appendChild(btn);
+    });
+
+    var codeModal = null;
+    var codeModalTrigger = null;
+    var codeModalFontSize = 0.72;
+
+    function ensureCodeModal() {
+      if (codeModal) return codeModal;
+      codeModal = document.createElement("div");
+      codeModal.className = "code-modal";
+      codeModal.hidden = true;
+      codeModal.innerHTML = '<div class="code-modal-dialog" role="dialog" aria-modal="true" aria-label="Full-screen code viewer">'
+        + '<div class="code-modal-head">'
+        + '<div class="code-modal-info">'
+        + '<span class="code-language" data-modal-lang></span>'
+        + '<span class="code-flag" data-modal-flag hidden></span>'
+        + '<span class="code-lines" data-modal-lines></span>'
+        + '</div>'
+        + '<div class="code-modal-actions">'
+        + '<button class="code-modal-btn" type="button" data-modal-font="-1" aria-label="Decrease font size" title="Decrease font size">A\u2212</button>'
+        + '<button class="code-modal-btn" type="button" data-modal-font="1" aria-label="Increase font size" title="Increase font size">A+</button>'
+        + '<button class="code-modal-btn" type="button" data-modal-copy>Copy</button>'
+        + '<button class="code-modal-btn" type="button" data-modal-close aria-label="Close full-screen code" title="Close (Esc)">\u2715 Close</button>'
+        + '</div>'
+        + '</div>'
+        + '<div class="code-modal-body" data-modal-body></div>'
+        + '</div>';
+      document.body.appendChild(codeModal);
+
+      codeModal.addEventListener("click", function (event) {
+        if (event.target === codeModal || (event.target.closest && event.target.closest("[data-modal-close]"))) {
+          closeCodeModal();
+          return;
+        }
+        var fontBtn = event.target.closest && event.target.closest("[data-modal-font]");
+        if (fontBtn) {
+          var delta = Number(fontBtn.getAttribute("data-modal-font")) * 0.08;
+          codeModalFontSize = Math.max(0.56, Math.min(1.44, Math.round((codeModalFontSize + delta) * 100) / 100));
+          var pre = codeModal.querySelector("[data-modal-body] pre");
+          if (pre) pre.style.fontSize = codeModalFontSize + "rem";
+          return;
+        }
+        var copyBtn = event.target.closest && event.target.closest("[data-modal-copy]");
+        if (copyBtn) {
+          var code = codeModal.querySelector("[data-modal-body] pre code");
+          if (code) copyCodeElement(code, copyBtn);
+        }
+      });
+
+      return codeModal;
+    }
+
+    function openCodeModal(figure, trigger) {
+      var modal = ensureCodeModal();
+      var dialog = modal.querySelector(".code-modal-dialog");
+      var body = modal.querySelector("[data-modal-body]");
+      var langEl = figure.querySelector(".code-language");
+      var linesEl = figure.querySelector(".code-lines");
+      var flagEl = figure.querySelector(".code-flag");
+      var preEl = figure.querySelector("pre");
+      if (!preEl) return;
+
+      codeModalTrigger = trigger;
+      codeModalFontSize = 0.72;
+      dialog.className = "code-modal-dialog"
+        + (figure.classList.contains("is-code") ? " is-code" : " is-plain")
+        + (figure.classList.contains("is-read-only") ? " is-read-only" : "");
+
+      modal.querySelector("[data-modal-lang]").textContent = langEl ? langEl.textContent : "Code";
+      modal.querySelector("[data-modal-lines]").textContent = linesEl ? linesEl.textContent : "";
+
+      var modalFlag = modal.querySelector("[data-modal-flag]");
+      if (flagEl) {
+        modalFlag.textContent = flagEl.textContent;
+        modalFlag.hidden = false;
+      } else {
+        modalFlag.textContent = "";
+        modalFlag.hidden = true;
+      }
+
+      var copyBtn = modal.querySelector("[data-modal-copy]");
+      copyBtn.hidden = !figure.classList.contains("is-code");
+      copyBtn.textContent = "Copy";
+      copyBtn.classList.remove("is-done");
+
+      body.innerHTML = "";
+      var clonedPre = preEl.cloneNode(true);
+      clonedPre.style.fontSize = codeModalFontSize + "rem";
+      body.appendChild(clonedPre);
+
+      modal.hidden = false;
+      document.body.classList.add("has-code-modal");
+      clonedPre.focus({ preventScroll: true });
+    }
+
+    function closeCodeModal() {
+      if (!codeModal || codeModal.hidden) return;
+      codeModal.hidden = true;
+      document.body.classList.remove("has-code-modal");
+      if (codeModalTrigger && codeModalTrigger.focus) codeModalTrigger.focus();
+      codeModalTrigger = null;
+    }
+
+    document.addEventListener("click", function (event) {
+      var button = event.target.closest && event.target.closest("[data-code-zoom]");
+      if (!button) return;
+      var figure = button.closest(".code-block");
+      if (!figure) return;
+      event.stopPropagation();
+      openCodeModal(figure, button);
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && codeModal && !codeModal.hidden) {
+        event.preventDefault();
+        closeCodeModal();
+      }
+    });
+  }
 
   /* ---- Slide deck ---- */
   var deck = document.querySelector("[data-deck]");
@@ -585,6 +728,7 @@
   });
 
   document.addEventListener("keydown", function (event) {
+    if (document.body.classList.contains("has-code-modal")) return;
     if (/input|select|textarea/i.test(event.target.tagName)) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (["ArrowRight", "PageDown", "j", "J"].indexOf(event.key) !== -1) { setOverview(false); showSlide(activeSlide + 1, true); }

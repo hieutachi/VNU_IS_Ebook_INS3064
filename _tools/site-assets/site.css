@@ -520,14 +520,85 @@ h1 { margin: 0; font-size: clamp(2.05rem, 5vw, 3.9rem); line-height: 1.03; lette
 .code-language { font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
 .code-meta { display: inline-flex; align-items: center; gap: .6rem; }
 .code-lines { font: 600 .7rem/1 var(--mono); opacity: .75; }
-.code-copy {
-  padding: .22rem .55rem; border: 1px solid color-mix(in srgb, var(--code-ink) 26%, transparent);
+.code-copy, .code-zoom {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .22rem .55rem; border: 1px solid color-mix(in srgb, currentcolor 28%, transparent);
   border-radius: 7px; background: transparent; color: inherit;
-  font-size: .7rem; font-weight: 650; cursor: pointer;
+  font-size: .7rem; font-weight: 650; line-height: 1.3; cursor: pointer;
   transition: border-color .15s ease, color .15s ease, background .15s ease;
 }
-.code-copy:hover { border-color: color-mix(in srgb, var(--code-ink) 55%, transparent); color: var(--code-ink); }
+.code-block.is-code .code-copy, .code-block.is-code .code-zoom {
+  border-color: color-mix(in srgb, var(--code-ink) 26%, transparent);
+}
+.code-copy:hover, .code-zoom:hover {
+  border-color: color-mix(in srgb, currentcolor 55%, transparent);
+  background: color-mix(in srgb, currentcolor 8%, transparent);
+}
+.code-block.is-code .code-copy:hover, .code-block.is-code .code-zoom:hover {
+  border-color: color-mix(in srgb, var(--code-ink) 55%, transparent);
+  color: var(--code-ink);
+}
 .code-copy.is-done { border-color: var(--good); color: var(--good); }
+.code-zoom svg { width: .85em; height: .85em; flex: 0 0 auto; }
+
+/* Full-screen code viewer modal */
+.code-modal {
+  position: fixed; z-index: 200; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: clamp(.65rem, 2.5vw, 1.5rem);
+  background: rgb(10 14 24 / 78%);
+  backdrop-filter: blur(6px);
+}
+.code-modal-dialog {
+  display: flex; flex-direction: column;
+  width: min(100%, 1440px); height: 100%; max-height: 100%;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink-soft);
+  box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.code-modal-dialog.is-code {
+  border-color: var(--code-line); background: var(--code-bg); color: var(--code-ink);
+}
+.code-modal-dialog.is-read-only {
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--code-line));
+}
+.code-modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+  padding: .65rem 1rem; border-bottom: 1px solid var(--line);
+  background: var(--surface-3); color: var(--muted); font-size: .78rem;
+}
+.code-modal-dialog.is-code .code-modal-head {
+  border-bottom-color: var(--code-line);
+  background: color-mix(in srgb, var(--code-bg) 82%, #ffffff);
+  color: color-mix(in srgb, var(--code-ink) 78%, transparent);
+}
+.code-modal-dialog.is-read-only .code-modal-head {
+  background: color-mix(in srgb, var(--warn) 16%, var(--code-bg));
+}
+.code-modal-info, .code-modal-actions {
+  display: inline-flex; align-items: center; gap: .55rem; flex-wrap: wrap;
+}
+.code-modal-btn {
+  display: inline-flex; align-items: center; gap: .35rem;
+  min-height: 30px; padding: .25rem .65rem;
+  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-radius: 7px; background: transparent; color: inherit;
+  font-size: .74rem; font-weight: 650; cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.code-modal-btn:hover {
+  border-color: color-mix(in srgb, currentcolor 60%, transparent);
+  background: color-mix(in srgb, currentcolor 10%, transparent);
+}
+.code-modal-dialog.is-code .code-modal-btn:hover { color: var(--code-ink); }
+.code-modal-btn.is-done { border-color: var(--good); color: var(--good); }
+.code-modal-body { flex: 1; min-height: 0; overflow: auto; }
+.code-modal-body pre {
+  margin: 0; padding: 1.25rem 1.4rem; min-height: 100%;
+  color: inherit; font: .72rem/1.52 var(--mono); tab-size: 4; white-space: pre;
+}
+.code-modal-body pre code { color: inherit; font: inherit; }
+body.has-code-modal { overflow: hidden; }
 .code-block.is-tall pre { max-height: 30rem; }
 .code-block.is-compact pre { padding: .9rem 1rem; font-size: .8rem; }
 .code-flag {
@@ -1234,7 +1305,8 @@ h1 { font-size: clamp(2.3rem, 5vw, 4.2rem); letter-spacing: -.055em; }
 }
 @media print {
   .topbar, .breadcrumbs, .toc, .progress, .pager, .footer,
-  .deck-toolbar, .deck-rail, .deck-progress, .keyboard-help, .filter-box, .anchor { display: none !important; }
+  .deck-toolbar, .deck-rail, .deck-progress, .keyboard-help, .filter-box, .anchor,
+  .code-zoom, .code-modal { display: none !important; }
   body, .doc, .deck-slide, .code-block { background: #fff; color: #000; box-shadow: none; }
   main, .doc, .deck-shell { width: 100%; max-width: none; padding: 0; border: 0; }
   .reading-layout, .deck-shell { display: block; }
